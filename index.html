@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Quality Dashboard - Oxygenz</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-main: #f5f7fb;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --bg-card-soft: #f3f4ff;
+            --accent-blue: #3564ff;
+            --accent-red: #ff4b6a;
+            --accent-green: #1fbf75;
+            --accent-yellow: #ffb020;
+            --text-main: #121421;
+            --text-muted: #7a8094;
+            --border-soft: #e0e4f2;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --radius-pill: 999px;
+            --shadow-soft: 0 14px 30px rgba(15, 23, 42, 0.08);
+            --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: var(--font-main);
+            background: var(--bg-main);
+            color: var(--text-main);
+        }
+
+        .app {
+            display: grid;
+            grid-template-columns: 240px minmax(0, 1fr);
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            background: var(--bg-sidebar);
+            padding: 24px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            border-right: 1px solid var(--border-soft);
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #ffb020, #ff4b6a, #3564ff);
+            box-shadow: 0 0 12px rgba(53, 100, 255, 0.4);
+        }
+
+        .logo-text {
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: var(--text-main);
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            transition: 0.2s ease;
+        }
+
+        .nav-item:hover {
+            background: #f3f4ff;
+            color: var(--text-main);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(90deg, #3564ff, #7c3aed);
+            color: #ffffff;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 12px 12px 14px;
+            border-radius: 14px;
+            background: #f3f4ff;
+            border: 1px solid var(--border-soft);
+        }
+
+        .sidebar-footer-title {
+            font-size: 13px;
+            margin: 0 0 4px;
+            color: var(--text-main);
+        }
+
+        .sidebar-footer-text {
+            margin: 0;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* MAIN */
+        .main {
+            padding: 22px 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* TOPBAR */
+        .topbar {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .topbar-title {
+            margin: 0 0 4px;
+            font-size: 20px;
+            color: var(--text-main);
+        }
+
+        .topbar-subtitle {
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .topbar-right {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .office-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, #3564ff, #7c3aed);
+            padding: 8px 12px;
+            border-radius: var(--radius-pill);
+            box-shadow: 0 10px 24px rgba(53, 100, 255, 0.35);
+        }
+
+        .office-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .office-title {
+            margin: 0;
+            font-size: 13px;
+            color: #ffffff;
+        }
+
+        .office-subtitle {
+            margin: 0;
+            font-size: 11px;
+            color: #e2e8ff;
+        }
+
+        /* GRID LAYOUT */
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(0, 2.1fr) 0.9fr;
+            grid-template-rows: auto auto auto;
+            grid-auto-flow: row dense;
+            gap: 16px;
+        }
+
+        /* SUMMARY CARDS */
+        .summary-cards {
+            grid-column: 1 / 3;
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .summary-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 14px 14px 16px;
+            border: 1px solid var(--border-soft);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .summary-label {
+            margin: 0 0 4px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .summary-value {
+            margin: 0 0 6px;
+            font-size: 19px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .summary-value.positive {
+            color: var(--accent-green);
+        }
+
+        .summary-note {
+            margin: 0;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* BASE CARD */
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 14px 14px 16px;
+            border: 1px solid var(--border-soft);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .card-title {
+            margin: 0 0 2px;
+            font-size: 15px;
+            color: var(--text-main);
+        }
+
+        .card-subtitle {
+            margin: 0;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .card-actions select {
+            background: #f3f4ff;
+            border-radius: var(--radius-pill);
+            border: 1px solid var(--border-soft);
+            color: var(--text-main);
+            padding: 4px 10px;
+            font-size: 11px;
+        }
+
+        /* MAIN CHART AREA */
+        .main-chart-card {
+            grid-column: 1 / 2;
+            grid-row: 3 / 5;
+        }
+
+        .chart-legend {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 999px;
+        }
+
+        .legend-dot.before {
+            background: var(--accent-red);
+        }
+
+        .legend-dot.after {
+            background: var(--accent-blue);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 240px;
+        }
+
+        /* RIGHT PANEL (PLACES & CONTROLS + MODES) */
+        .right-panel {
+            grid-column: 2 / 3;
+            grid-row: 2 / 5;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .place-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            border-radius: var(--radius-md);
+            background: #f9fafb;
+            border: 1px solid var(--border-soft);
+            margin-bottom: 8px;
+        }
+
+        .place-name {
+            margin: 0 0 2px;
+            font-size: 13px;
+            color: var(--text-main);
+        }
+
+        .place-note {
+            margin: 0;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            font-size: 11px;
+        }
+
+        .badge.success {
+            background: rgba(31, 191, 117, 0.16);
+            color: var(--accent-green);
+        }
+
+        .badge.warning {
+            background: rgba(255, 176, 32, 0.18);
+            color: var(--accent-yellow);
+        }
+
+        .badge.danger {
+            background: rgba(255, 75, 106, 0.16);
+            color: var(--accent-red);
+        }
+
+        /* TASKS */
+        .tasks-card {
+            grid-column: 1 / 2;
+        }
+
+        .task-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            border-radius: var(--radius-md);
+            background: #f9fafb;
+            border: 1px solid var(--border-soft);
+        }
+
+        .task-name {
+            margin: 0 0 2px;
+            font-size: 13px;
+            color: var(--text-main);
+        }
+
+        .task-note {
+            margin: 0;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .task-status {
+            font-size: 11px;
+            padding: 4px 9px;
+            border-radius: var(--radius-pill);
+        }
+
+        .task-status.success {
+            background: rgba(31, 191, 117, 0.16);
+            color: var(--accent-green);
+        }
+
+        .task-status.warning {
+            background: rgba(255, 176, 32, 0.18);
+            color: var(--accent-yellow);
+        }
+
+        .task-status.danger {
+            background: rgba(255, 75, 106, 0.16);
+            color: var(--accent-red);
+        }
+
+        /* LIQUID CARDS */
+        .liquid-card {
+            grid-column: 1 / 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .liquid-wrapper {
+            display: flex;
+            justify-content: center;
+            padding-top: 8px;
+        }
+
+        .liquid-tank {
+            position: relative;
+            width: 70px;
+            height: 140px;
+            border-radius: 24px;
+            border: 2px solid var(--border-soft);
+            background: #f9fafb;
+            overflow: hidden;
+            box-shadow: inset 0 0 10px rgba(15, 23, 42, 0.08);
+        }
+
+        .liquid-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 120%;
+            transform: translateX(-10%);
+            height: 0%;
+            border-radius: 24px 24px 0 0;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), currentColor);
+            animation: liquid-wave 2s infinite ease-in-out;
+            transition: height 0.8s ease-out;
+        }
+
+        .liquid-before {
+            color: #ff4b6a;
+        }
+
+        .liquid-after {
+            color: #1fbf75;
+        }
+
+        .liquid-label {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        @keyframes liquid-wave {
+            0% {
+                transform: translateX(-10%) translateY(0);
+            }
+
+            50% {
+                transform: translateX(-12%) translateY(-4px);
+            }
+
+            100% {
+                transform: translateX(-10%) translateY(0);
+            }
+        }
+
+        /* MODE SWITCHES – CLASSIC STYLE */
+        .mode-panel {
+            background: #020617;
+            padding: 16px 18px;
+            border-radius: 14px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            color: #e5e7eb;
+        }
+
+        .mode-panel-title {
+            margin: 0;
+            font-size: 13px;
+            color: #9ca3af;
+        }
+
+        .mode-panel-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            border: none;
+            border-radius: 999px;
+            padding: 9px 16px;
+            font-size: 12px;
+            cursor: pointer;
+            background: #1f2937;
+            color: #e5e7eb;
+            transition: 0.2s ease;
+            opacity: 0.55;
+            filter: grayscale(40%);
+        }
+
+        .mode-btn:hover {
+            background: #111827;
+        }
+
+        .mode-btn.active {
+            background: #22c55e;
+            color: #022c22;
+            opacity: 1;
+            filter: none;
+            box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.5);
+        }
+
+        .mode-btn.off.active {
+            background: #ef4444;
+            color: #fee2e2;
+            box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.5);
+        }
+
+        .mode-status {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1024px) {
+            .app {
+                grid-template-columns: 72px 1fr;
+            }
+
+            .sidebar {
+                padding-inline: 10px;
+            }
+
+            .sidebar-logo .logo-text,
+            .sidebar-footer {
+                display: none;
+            }
+
+            .nav-item {
+                justify-content: center;
+                font-size: 0;
+            }
+
+            .nav-item::before {
+                content: "•";
+                font-size: 18px;
+            }
+
+            .grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .summary-cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .liquid-card {
+                grid-column: 1 / 2;
+                margin-top: 4px;
+            }
+
+            .main-chart-card,
+            .right-panel,
+            .tasks-card {
+                grid-column: 1 / 2;
+                grid-row: auto;
+            }
+
+            .topbar {
+                grid-template-columns: 1fr;
+            }
+
+            .topbar-right {
+                justify-content: flex-start;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-wrapper {
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <span class="logo-dot"></span>
+                <span class="logo-text">Oxygenz</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active">Dashboard</a>
+                <a href="#" class="nav-item">Filters</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <p class="sidebar-footer-title">System status</p>
+                <p class="sidebar-footer-text">All filters online</p>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <!-- TOP BAR -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <h1 class="topbar-title">Air Quality Management</h1>
+                    <p class="topbar-subtitle">Live purification performance overview</p>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="office-card">
+                        <div class="office-avatar">
+                            <span>OFF</span>
+                        </div>
+                        <div>
+                            <p class="office-title">Main Office</p>
+                            <p class="office-subtitle">Purification live</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- GRID LAYOUT -->
+            <section class="grid">
+                <!-- SUMMARY CARDS -->
+                <div class="summary-cards">
+                    <div class="summary-card">
+                        <p class="summary-label">Average before filter</p>
+                        <p class="summary-value" id="avgBeforeCard">-- AQI</p>
+                        <p class="summary-note">Last 30 min</p>
+                    </div>
+                    <div class="summary-card">
+                        <p class="summary-label">Average after filter</p>
+                        <p class="summary-value" id="avgAfterCard">-- AQI</p>
+                        <p class="summary-note">Last 30 min</p>
+                    </div>
+                    <div class="summary-card">
+                        <p class="summary-label">Improvement</p>
+                        <p class="summary-value positive" id="improvementCard">--%</p>
+                        <p class="summary-note">Filter efficiency</p>
+                    </div>
+                    <div class="summary-card">
+                        <p class="summary-label">Filter life</p>
+                        <p class="summary-value" id="filterLifeCard">96%</p>
+                        <p class="summary-note">Remaining capacity</p>
+                    </div>
+                    <div class="summary-card">
+                        <p class="summary-label">Change in</p>
+                        <p class="summary-value" id="filterDaysCard">164 days</p>
+                        <p class="summary-note">Estimated replacement time</p>
+                    </div>
+                </div>
+
+                <!-- LIQUID LEVEL CARDS -->
+                <div class="card liquid-card">
+                    <div class="card-header">
+                        <h2 class="card-title">Before filtration level</h2>
+                        <p class="card-subtitle">Higher value = more pollution</p>
+                    </div>
+                    <div class="liquid-wrapper">
+                        <div class="liquid-tank">
+                            <div class="liquid-fill liquid-before" id="beforeLiquid"></div>
+                            <span class="liquid-label" id="beforeLiquidLabel">-- AQI</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card liquid-card">
+                    <div class="card-header">
+                        <h2 class="card-title">After filtration level</h2>
+                        <p class="card-subtitle">Lower value = cleaner air</p>
+                    </div>
+                    <div class="liquid-wrapper">
+                        <div class="liquid-tank">
+                            <div class="liquid-fill liquid-after" id="afterLiquid"></div>
+                            <span class="liquid-label" id="afterLiquidLabel">-- AQI</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MAIN CHART -->
+                <div class="card main-chart-card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Purification analytics</h2>
+                            <p class="card-subtitle">Before vs after filter over time</p>
+                        </div>
+                        <div class="card-actions">
+                            <select id="timeRange">
+                                <option value="30">Last 30 min</option>
+                                <option value="60">Last 1 hour</option>
+                                <option value="120">Last 2 hours</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="chart-legend">
+                        <div class="legend-item">
+                            <span class="legend-dot before"></span>
+                            <span>Before filter</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot after"></span>
+                            <span>After filter</span>
+                        </div>
+                    </div>
+
+                    <div class="chart-wrapper">
+                        <canvas id="purificationChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- RIGHT BAR (PLACES / CONTROLS + MODE PANEL) -->
+                <aside class="right-panel">
+                    <div class="card">
+                        <h2 class="card-title">Places & controls</h2>
+                        <p class="card-subtitle">Rooms and pollution control status</p>
+
+                        <div class="place-item">
+                            <div>
+                                <p class="place-name">Conference Room</p>
+                                <p class="place-note">High occupancy, filter boost</p>
+                            </div>
+                            <span class="badge warning">Moderate</span>
+                        </div>
+
+                        <div class="place-item">
+                            <div>
+                                <p class="place-name">Open Workspace</p>
+                                <p class="place-note">Standard mode</p>
+                            </div>
+                            <span class="badge success">Good</span>
+                        </div>
+
+                        <div class="place-item">
+                            <div>
+                                <p class="place-name">Cafeteria</p>
+                                <p class="place-note">Cooking time scheduled</p>
+                            </div>
+                            <span class="badge danger">High</span>
+                        </div>
+
+                        <div class="place-item">
+                            <div>
+                                <p class="place-name">Lobby</p>
+                                <p class="place-note">Entrance exposure</p>
+                            </div>
+                            <span class="badge success">Good</span>
+                        </div>
+                    </div>
+
+                    <!-- MODE PANEL -->
+                    <div class="mode-panel">
+                        <p class="mode-panel-title">System mode</p>
+                        <div class="mode-panel-row">
+                            <button class="mode-btn off active" data-mode="OFF">SYSTEM OFF</button>
+                            <button class="mode-btn" data-mode="LOW">LOW MODE</button>
+                            <button class="mode-btn" data-mode="MOD">MODERATE MODE</button>
+                            <button class="mode-btn" data-mode="HIGH">HIGH MODE</button>
+                        </div>
+                        <div class="mode-status" id="statusText">
+                            Current mode: OFF
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- HIGH PRIORITY ZONES -->
+                <div class="card tasks-card">
+                    <div class="card-header">
+                        <h2 class="card-title">High priority zones</h2>
+                        <p class="card-subtitle">Areas needing immediate purification</p>
+                    </div>
+                    <ul class="task-list">
+                        <li class="task-item">
+                            <div>
+                                <p class="task-name">Conference Room</p>
+                                <p class="task-note">Before: 88% · After: 41%</p>
+                            </div>
+                            <span class="task-status danger">Check now</span>
+                        </li>
+                        <li class="task-item">
+                            <div>
+                                <p class="task-name">Cafeteria</p>
+                                <p class="task-note">Before: 92% · After: 52%</p>
+                            </div>
+                            <span class="task-status warning">Boost filter</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- ADDITIONAL MONITORING -->
+                <div class="card tasks-card">
+                    <div class="card-header">
+                        <h2 class="card-title">Additional monitoring</h2>
+                        <p class="card-subtitle">Rooms running under control</p>
+                    </div>
+                    <ul class="task-list">
+                        <li class="task-item">
+                            <div>
+                                <p class="task-name">Open Workspace</p>
+                                <p class="task-note">Before: 75% · After: 26%</p>
+                            </div>
+                            <span class="task-status success">Stable</span>
+                        </li>
+                        <li class="task-item">
+                            <div>
+                                <p class="task-name">Lobby</p>
+                                <p class="task-note">Before: 68% · After: 21%</p>
+                            </div>
+                            <span class="task-status success">Stable</span>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        /* ================================
+       GOOGLE SHEETS LIVE API
+    ================================ */
+        const SHEET_API_URL =
+            "https://script.google.com/macros/s/AKfycbzCp9GeVjhbwoFJcm1V4ElgSM2q0vX4NKquyFtbyRgsjVSgHF-tbLL0mTJYwq7XGtM/";
+
+        /* ================================
+           MODE CONTROL PANEL
+        ================================ */
+        const modeButtons = document.querySelectorAll('.mode-btn');
+        const statusText = document.getElementById('statusText');
+
+        const modeScriptURL = "https://script.google.com/macros/s/AKfycbyKMpwx9MDyC1vCUHbY_f4CkuktMFGdmrd0l0TLbiDoOVyAN2p_JkxcYeNsGKlyXBo9/";
+
+        function speak(text) {
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.volume = 1;
+            msg.rate = 0.92;
+            msg.pitch = 1.05;
+
+            function setFemaleVoice() {
+                const voices = speechSynthesis.getVoices();
+
+                const female =
+                    voices.find(v => v.name.includes("Female")) ||
+                    voices.find(v => v.name.includes("Google UK English Female")) ||
+                    voices.find(v => v.name.includes("Google US English")) ||
+                    voices.find(v => v.lang === "en-IN") ||
+                    voices.find(v => v.lang.startsWith("en"));
+
+                if (female) msg.voice = female;
+                speechSynthesis.speak(msg);
+            }
+
+            speechSynthesis.cancel();
+
+            if (speechSynthesis.getVoices().length === 0) {
+                speechSynthesis.onvoiceschanged = setFemaleVoice;
+            } else {
+                setFemaleVoice();
+            }
+        }
+
+        modeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modeButtons.forEach(b => {
+                    b.classList.remove('active');
+                    b.style.opacity = "0.45";
+                    b.style.filter = "grayscale(60%)";
+                });
+
+                btn.classList.add('active');
+                btn.style.opacity = "1";
+                btn.style.filter = "none";
+
+                const mode = btn.getAttribute('data-mode');
+                statusText.textContent = "Sending...";
+
+                fetch(modeScriptURL + "?mode=" + mode)
+                    .then(res => res.text())
+                    .then(data => {
+                        statusText.textContent = "Current mode: " + mode;
+
+                        let voiceText = "Hello, I am OxyGenz, your smart air assistant. ";
+
+                        if (mode === "OFF")
+                            voiceText += "System is now turned off. Air purification stopped.";
+                        else if (mode === "LOW")
+                            voiceText += "Low mode activated. Running in silent and energy saving mode.";
+                        else if (mode === "MOD")
+                            voiceText += "Moderate mode activated. Balanced purification running.";
+                        else if (mode === "HIGH")
+                            voiceText += "High performance mode activated. Maximum purification power enabled.";
+
+                        speak(voiceText);
+                    })
+                    .catch(err => {
+                        statusText.textContent = "Error sending to sheet";
+                        speak("Warning. Unable to update system mode.");
+                        console.error(err);
+                    });
+            });
+        });
+
+        /* ================================
+           LIQUID LEVEL FUNCTION
+        ================================ */
+        function setLiquidLevels(beforeAQI, afterAQI) {
+            const beforeEl = document.getElementById("beforeLiquid");
+            const afterEl = document.getElementById("afterLiquid");
+            const beforeLabel = document.getElementById("beforeLiquidLabel");
+            const afterLabel = document.getElementById("afterLiquidLabel");
+
+            const b = Math.max(0, Math.min(200, beforeAQI));
+            const a = Math.max(0, Math.min(200, afterAQI));
+
+            beforeEl.style.height = (b / 2) + "%";
+            afterEl.style.height = (a / 2) + "%";
+
+            beforeLabel.innerText = Math.round(b) + " AQI";
+            afterLabel.innerText = Math.round(a) + " AQI";
+        }
+
+        /* ================================
+           CHART INIT
+        ================================ */
+        const ctx = document
+            .getElementById("purificationChart")
+            .getContext("2d");
+
+        const chart = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: [],
+                datasets: [{
+                        label: "Before filter",
+                        data: [],
+                        borderColor: "#ff5c7a",
+                        backgroundColor: "rgba(255,92,122,0.18)",
+                        tension: 0.4,
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: true
+                    },
+                    {
+                        label: "After filter",
+                        data: [],
+                        borderColor: "#3564ff",
+                        backgroundColor: "rgba(53,100,255,0.15)",
+                        tension: 0.4,
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        min: 0,
+                        max: 200,
+                        ticks: {
+                            callback: v => v + " AQI"
+                        }
+                    }
+                }
+            }
+        });
+
+        /* ================================
+           FETCH DATA FROM SHEET
+           (Filter life and days are fixed text now)
+        ================================ */
+        async function fetchAQIData() {
+            try {
+                const res = await fetch(SHEET_API_URL);
+                const data = await res.json();
+
+                chart.data.labels = data.time;
+                chart.data.datasets[0].data = data.before;
+                chart.data.datasets[1].data = data.after;
+                chart.update();
+
+                const avgBefore =
+                    data.before.reduce((a, b) => a + b, 0) / data.before.length;
+                const avgAfter =
+                    data.after.reduce((a, b) => a + b, 0) / data.after.length;
+
+                setLiquidLevels(avgBefore, avgAfter);
+
+                document.getElementById("avgBeforeCard").innerText =
+                    Math.round(avgBefore) + " AQI";
+                document.getElementById("avgAfterCard").innerText =
+                    Math.round(avgAfter) + " AQI";
+
+                const improvement =
+                    ((avgBefore - avgAfter) / avgBefore) * 100;
+                document.getElementById("improvementCard").innerText =
+                    Math.round(improvement) + "%";
+
+                // Filter life and days remain constant (96% and 164 days)
+                document.getElementById("filterLifeCard").innerText = "96%";
+                document.getElementById("filterDaysCard").innerText = "164 days";
+
+            } catch (err) {
+                console.error("Sheet fetch error:", err);
+            }
+        }
+
+        fetchAQIData();
+        setInterval(fetchAQIData, 10000);
+    </script>
+</body>
+
+</html>
